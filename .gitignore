@@ -1,0 +1,47 @@
+# IDE, Editor, and OS generated files
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# =========================================
+# Python & AI model Ignores
+# =========================================
+venv/
+.venv/
+ENV/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+
+# =========================================
+# Android Subproject (android-app) Ignores
+# =========================================
+android-app/.gradle/
+android-app/local.properties
+android-app/app/build/
+android-app/build/
+android-app/app/google-services.json
+android-app/app/google-services.json.example
+android-app/app/src/main/res/values/secrets.xml
+*.apk
+*.aar
+
+# =========================================
+# Web Subproject (web-app) Ignores
+# =========================================
+web-app/node_modules/
+web-app/dist/
+web-app/dist-ssr/
+web-app/.env
+web-app/.env.*
+!web-app/.env.example

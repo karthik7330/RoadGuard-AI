@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    
+    <!-- Premium Cyber Theme Colors -->
+    <color name="colorPrimary">#6366F1</color>
+    <color name="colorSecondary">#8B5CF6</color>
+    <color name="colorBackground">#0B0F19</color>
+    <color name="colorSurface">#161D2F</color>
+    <color name="colorSurfaceVariant">#242E49</color>
+    <color name="colorOnBackground">#F1F5F9</color>
+    <color name="colorOnSurface">#F8FAFC</color>
+    <color name="colorAccentGreen">#10B981</color>
+    <color name="colorAccentAmber">#F59E0B</color>
+    <color name="colorAccentRose">#F43F5E</color>
+</resources>

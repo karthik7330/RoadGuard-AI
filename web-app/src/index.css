@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Sleek modern scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #020617;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #1e293b;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #334155;
+  }
+}
+
+@layer utilities {
+  .bg-grid-pattern {
+    background-size: 50px 50px;
+    background-image: 
+      linear-gradient(to right, rgba(99, 102, 241, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
+  }
+  
+  .animate-mesh-slow {
+    animation: meshFlow 25s ease-in-out infinite alternate;
+  }
+  
+  @keyframes meshFlow {
+    0% {
+      transform: translate(0px, 0px) scale(1);
+      filter: blur(80px);
+    }
+    50% {
+      transform: translate(40px, -60px) scale(1.2);
+      filter: blur(100px);
+    }
+    100% {
+      transform: translate(-30px, 30px) scale(0.9);
+      filter: blur(70px);
+    }
+  }
+}
