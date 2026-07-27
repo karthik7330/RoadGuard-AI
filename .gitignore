@@ -45,3 +45,6 @@ web-app/dist-ssr/
 web-app/.env
 web-app/.env.*
 !web-app/.env.example
+
+# Temporary generated reports
+reports/
