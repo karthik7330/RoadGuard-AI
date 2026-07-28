@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     id("com.google.gms.google-services")
@@ -7,15 +5,6 @@ plugins {
 
 android {
     namespace = "com.example.roadguardai"
-
-    // Load local.properties keys to avoid exposing secrets in version control
-    val localProperties = Properties()
-    val localPropertiesFile = rootProject.file("local.properties")
-    if (localPropertiesFile.exists()) {
-        localProperties.load(localPropertiesFile.inputStream())
-    }
-    val mapsApiKey = localProperties.getProperty("MAPS_API_KEY") ?: "YOUR_API_KEY"
-
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -30,8 +19,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        
-        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
     }
 
     buildTypes {

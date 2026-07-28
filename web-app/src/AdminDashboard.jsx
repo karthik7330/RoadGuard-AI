@@ -200,7 +200,7 @@ function AdminDashboard({ userProfile, setUserProfile }) {
 
   const { isLoaded, loadError } = useLoadScript({
     googleMapsApiKey:
-      import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ""
+      import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "AIzaSyAS67WkpWGQbGN8XNOMpYNH1lu4JvMLDPo"
   })
 
   // 1. Real-time Firestore Listener for Pothole Reports
