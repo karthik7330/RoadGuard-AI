@@ -3,12 +3,12 @@ import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
 import { getAuth } from "firebase/auth"
 const firebaseConfig = {
-  apiKey: "AIzaSyAcmfhB3FmpdSCTJlYQkpvlDtV3oXcdkUQ",
-  authDomain: "roadguardai-1687b.firebaseapp.com",
-  projectId: "roadguardai-1687b",
-  storageBucket: "roadguardai-1687b.firebasestorage.app",
-  messagingSenderId: "265930283327",
-  appId: "1:265930283327:web:644539045f57167a9c1b8a"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID
 };
 
 // Initialize Firebase
