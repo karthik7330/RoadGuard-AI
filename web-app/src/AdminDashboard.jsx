@@ -43,7 +43,8 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  ResponsiveContainer
+  ResponsiveContainer,
+  Legend
 } from "recharts"
 
 const mapContainerStyle = {
@@ -461,6 +462,12 @@ function AdminDashboard({ userProfile, setUserProfile }) {
 
   const safeCount = Math.max(regionReports.length - dangerousCount, 0)
 
+  // Overall status count calculations
+  const totalCount = regionReports.length
+  const pendingCount = regionReports.filter((r) => r.status === "Pending").length
+  const verifiedCount = regionReports.filter((r) => r.status === "Verified").length
+  const resolvedCount = repairedCount
+
   // Chart Data Preparation
   const pieData = [
     { name: "Dangerous", value: dangerousCount },
@@ -472,6 +479,57 @@ function AdminDashboard({ userProfile, setUserProfile }) {
     { name: "Dangerous", total: dangerousCount },
     { name: "Repaired", total: repairedCount }
   ]
+
+  // Dynamic Area-wise statistics compilation
+  const areaGroups = {}
+  regionReports.forEach((report) => {
+    const area = report.assignedCrewArea || "Unassigned Area"
+    if (!areaGroups[area]) {
+      areaGroups[area] = { total: 0, Pending: 0, Verified: 0, Repaired: 0 }
+    }
+    areaGroups[area].total += 1
+    if (report.status === "Pending") areaGroups[area].Pending += 1
+    else if (report.status === "Verified") areaGroups[area].Verified += 1
+    else if (report.status === "Repaired") areaGroups[area].Repaired += 1
+  })
+
+  const areaChartData = Object.keys(areaGroups).map((area) => ({
+    name: area,
+    Pending: areaGroups[area].Pending,
+    Verified: areaGroups[area].Verified,
+    Repaired: areaGroups[area].Repaired,
+    Total: areaGroups[area].total
+  })).sort((a, b) => b.Total - a.Total)
+
+  // Dynamic Crew-wise statistics compilation
+  const crewGroups = {}
+  regionReports.forEach((report) => {
+    const crew = report.assignedCrewName
+    if (crew) {
+      if (!crewGroups[crew]) {
+        crewGroups[crew] = { total: 0, Pending: 0, Verified: 0, Repaired: 0, area: report.assignedCrewArea || "General" }
+      }
+      crewGroups[crew].total += 1
+      if (report.status === "Pending") crewGroups[crew].Pending += 1
+      else if (report.status === "Verified") crewGroups[crew].Verified += 1
+      else if (report.status === "Repaired") crewGroups[crew].Repaired += 1
+    }
+  })
+
+  const crewChartData = Object.keys(crewGroups).map((crew) => {
+    const total = crewGroups[crew].total
+    const repaired = crewGroups[crew].Repaired
+    const rate = total > 0 ? Math.round((repaired / total) * 100) : 0
+    return {
+      name: crew,
+      area: crewGroups[crew].area,
+      Pending: crewGroups[crew].Pending,
+      Verified: crewGroups[crew].Verified,
+      Repaired: repaired,
+      Total: total,
+      rate: rate
+    }
+  }).sort((a, b) => b.rate - a.rate)
 
   // Recharts Custom Tooltip
   const CustomTooltip = ({ active, payload }) => {
@@ -496,12 +554,14 @@ function AdminDashboard({ userProfile, setUserProfile }) {
   const navItems = userProfile.role === "developer"
     ? [
         { id: "overview", label: "Overview", icon: FaHome },
+        { id: "analytics", label: "Analytics Reports", icon: FaChartBar },
         { id: "admins", label: "Municipal Admins", icon: FaServer },
         { id: "map", label: "Pothole Map Tracker", icon: FaMapMarkedAlt },
         { id: "approvals", label: "Pothole Approvals", icon: FaCheckCircle }
       ]
     : [
         { id: "overview", label: "Overview", icon: FaHome },
+        { id: "analytics", label: "Analytics Reports", icon: FaChartBar },
         { id: "crew", label: "Manage Crew", icon: FaUsers },
         { id: "map", label: "Pothole Map Tracker", icon: FaMapMarkedAlt },
         { id: "approvals", label: "Pothole Approvals", icon: FaCheckCircle }
@@ -835,95 +895,199 @@ function AdminDashboard({ userProfile, setUserProfile }) {
 
           {/* TAB 2: ANALYTICS PAGE */}
           {activeTab === "analytics" && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 animate-fadeIn">
+            <div className="space-y-8 animate-fadeIn">
               
-              {/* Pie severity distribution */}
-              <div className="bg-slate-900/40 border border-slate-800/80 rounded-3xl p-6 shadow-xl relative overflow-hidden">
-                <div className="mb-6">
-                  <h3 className="text-lg font-bold text-white tracking-tight">Road Severity Distribution</h3>
-                  <p className="text-xs text-slate-500 font-medium">Division based on damage detection confidence rates</p>
+              {/* SECTION 1: OVERALL METRICS CARDS */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                {/* Card 1: Total reported */}
+                <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden group hover:border-slate-700/80 transition-all duration-300">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full -mr-5 -mt-5 transition-transform group-hover:scale-110"></div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider">Overall Reports</span>
+                    <FaDatabase className="text-indigo-500 w-4 h-4" />
+                  </div>
+                  <h3 className="text-3xl font-black text-white mt-4">{totalCount}</h3>
+                  <p className="text-[10px] text-slate-500 font-semibold mt-1">Total anomalies cataloged</p>
                 </div>
 
-                <div className="h-[300px] w-full flex items-center justify-center">
-                  {regionReports.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={pieData}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={70}
-                          outerRadius={95}
-                          paddingAngle={5}
-                          label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                        >
-                          <Cell fill="#ef4444" stroke="#020617" strokeWidth={2} />
-                          <Cell fill="#10b981" stroke="#020617" strokeWidth={2} />
-                        </Pie>
-                        <Tooltip content={<CustomTooltip />} />
-                      </PieChart>
-                    </ResponsiveContainer>
+                {/* Card 2: Pending verification */}
+                <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden group hover:border-slate-700/80 transition-all duration-300">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-full -mr-5 -mt-5 transition-transform group-hover:scale-110"></div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">Pending Audit</span>
+                    <FaExclamationTriangle className="text-amber-500 w-4 h-4" />
+                  </div>
+                  <h3 className="text-3xl font-black text-white mt-4">{pendingCount}</h3>
+                  <p className="text-[10px] text-slate-500 font-semibold mt-1">Awaiting crew verification</p>
+                </div>
+
+                {/* Card 3: Verified / In-progress */}
+                <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden group hover:border-slate-700/80 transition-all duration-300">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-cyan-500/5 rounded-full -mr-5 -mt-5 transition-transform group-hover:scale-110"></div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider">Verified / Active</span>
+                    <FaFilter className="text-cyan-500 w-4 h-4" />
+                  </div>
+                  <h3 className="text-3xl font-black text-white mt-4">{verifiedCount}</h3>
+                  <p className="text-[10px] text-slate-500 font-semibold mt-1">Approved & queued for repair</p>
+                </div>
+
+                {/* Card 4: Resolved / Repaired */}
+                <div className="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 shadow-xl relative overflow-hidden group hover:border-slate-700/80 transition-all duration-300">
+                  <div className="absolute top-0 right-0 w-24 h-24 bg-emerald-500/5 rounded-full -mr-5 -mt-5 transition-transform group-hover:scale-110"></div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Resolved Hazards</span>
+                    <FaCheckCircle className="text-emerald-500 w-4 h-4" />
+                  </div>
+                  <h3 className="text-3xl font-black text-white mt-4">{resolvedCount}</h3>
+                  <p className="text-[10px] text-slate-500 font-semibold mt-1">Marked repaired by crew</p>
+                </div>
+              </div>
+
+              {/* SECTION 2: CHARTS ROW */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                
+                {/* 2A: Area-wise status breakdown */}
+                <div className="bg-slate-900/40 border border-slate-800/80 rounded-3xl p-6 shadow-xl relative overflow-hidden">
+                  <div className="mb-6">
+                    <h3 className="text-lg font-bold text-white tracking-tight">Area-wise Pothole Analytics</h3>
+                    <p className="text-xs text-slate-500 font-medium">Status breakdowns grouped by assigned crew coverage sub-regions</p>
+                  </div>
+
+                  <div className="h-[300px] w-full">
+                    {areaChartData.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={areaChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                          <XAxis dataKey="name" stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
+                          <YAxis allowDecimals={false} stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
+                          <Tooltip content={<CustomTooltip />} />
+                          <Legend verticalAlign="top" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', fontWeight: 'bold' }} />
+                          <Bar dataKey="Pending" stackId="a" fill="#eab308" radius={[0, 0, 0, 0]} />
+                          <Bar dataKey="Verified" stackId="a" fill="#06b6d4" radius={[0, 0, 0, 0]} />
+                          <Bar dataKey="Repaired" stackId="a" fill="#10b981" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="h-full flex items-center justify-center text-slate-500 text-sm">No regional analytics available.</div>
+                    )}
+                  </div>
+                </div>
+
+                {/* 2B: Road Severity Distribution */}
+                <div className="bg-slate-900/40 border border-slate-800/80 rounded-3xl p-6 shadow-xl relative overflow-hidden">
+                  <div className="mb-6">
+                    <h3 className="text-lg font-bold text-white tracking-tight">Road Severity Distribution</h3>
+                    <p className="text-xs text-slate-500 font-medium">Division based on damage detection confidence rates (&gt;80% confidence is critical)</p>
+                  </div>
+
+                  <div className="h-[300px] w-full flex items-center justify-center">
+                    {regionReports.length > 0 ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <PieChart>
+                          <Pie
+                            data={pieData}
+                            dataKey="value"
+                            nameKey="name"
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={70}
+                            outerRadius={90}
+                            paddingAngle={5}
+                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                            labelLine={false}
+                          >
+                            <Cell fill="#ef4444" stroke="#0f172a" strokeWidth={3} />
+                            <Cell fill="#6366f1" stroke="#0f172a" strokeWidth={3} />
+                          </Pie>
+                          <Tooltip content={<CustomTooltip />} />
+                          <Legend verticalAlign="bottom" height={36} iconType="circle" wrapperStyle={{ fontSize: '11px', fontWeight: 'bold' }} />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <span className="text-slate-500 text-sm">No severity data available.</span>
+                    )}
+                  </div>
+                </div>
+
+              </div>
+
+              {/* SECTION 3: CREW PERFORMANCE LEADERBOARD */}
+              <div className="bg-slate-900/40 border border-slate-800/80 rounded-3xl p-6 shadow-xl">
+                <div className="mb-6">
+                  <h3 className="text-lg font-bold text-white tracking-tight">Crew-wise Resolution Leaderboard</h3>
+                  <p className="text-xs text-slate-500 font-medium">Performance analytics and repair ratios for assigned field personnel</p>
+                </div>
+
+                <div className="overflow-x-auto">
+                  {crewChartData.length > 0 ? (
+                    <table className="w-full min-w-[700px] text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-800/60 text-slate-400 text-xs font-bold uppercase tracking-wider">
+                          <th className="py-3 px-4">Crew Dispatcher</th>
+                          <th className="py-3 px-4">Operating Area</th>
+                          <th className="py-3 px-4 text-center">Total Assigned</th>
+                          <th className="py-3 px-4 text-center">Pending Audit</th>
+                          <th className="py-3 px-4 text-center">Verified / Active</th>
+                          <th className="py-3 px-4 text-center">Repaired</th>
+                          <th className="py-3 px-4 w-52">Resolution Rate</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-850 text-sm">
+                        {crewChartData.map((crew, idx) => (
+                          <tr key={idx} className="hover:bg-slate-900/10 transition-colors">
+                            <td className="py-3.5 px-4 font-bold text-slate-100 flex items-center gap-2">
+                              <div className="w-7 h-7 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 font-black text-xs rounded-lg flex items-center justify-center">
+                                {crew.name.charAt(0)}
+                              </div>
+                              {crew.name}
+                            </td>
+                            <td className="py-3.5 px-4 text-xs text-slate-400 font-semibold">{crew.area}</td>
+                            <td className="py-3.5 px-4 text-center font-bold text-indigo-400">{crew.Total}</td>
+                            <td className="py-3.5 px-4 text-center font-semibold text-amber-500">{crew.Pending}</td>
+                            <td className="py-3.5 px-4 text-center font-semibold text-cyan-400">{crew.Verified}</td>
+                            <td className="py-3.5 px-4 text-center font-bold text-emerald-500">{crew.Repaired}</td>
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center gap-3">
+                                <div className="flex-1 bg-slate-950 h-2 rounded-full overflow-hidden">
+                                  <div 
+                                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500" 
+                                    style={{ width: `${crew.rate}%` }}
+                                  ></div>
+                                </div>
+                                <span className="text-xs font-bold text-emerald-400 w-8 text-right">{crew.rate}%</span>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   ) : (
-                    <span className="text-slate-500 text-sm">No analytical data available.</span>
+                    <div className="py-8 text-center text-slate-500 text-sm italic">No dispatcher/crew tasks assigned yet.</div>
                   )}
                 </div>
               </div>
 
-              {/* Bar charts overview */}
-              <div className="bg-slate-900/40 border border-slate-800/80 rounded-3xl p-6 shadow-xl relative overflow-hidden">
-                <div className="mb-6">
-                  <h3 className="text-lg font-bold text-white tracking-tight">Pothole Analytics Overview</h3>
-                  <p className="text-xs text-slate-500 font-medium">Quantitative tracking of safety and repair indices</p>
-                </div>
-
-                <div className="h-[300px] w-full">
-                  {regionReports.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={barData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#6366f1" stopOpacity={0.8} />
-                            <stop offset="100%" stopColor="#4f46e5" stopOpacity={0.2} />
-                          </linearGradient>
-                        </defs>
-                        <XAxis dataKey="name" stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
-                        <YAxis allowDecimals={false} stroke="#64748b" fontSize={11} tickLine={false} axisLine={false} />
-                        <Tooltip content={<CustomTooltip />} />
-                        <Bar
-                          dataKey="total"
-                          fill="url(#barGradient)"
-                          radius={[6, 6, 0, 0]}
-                          stroke="#818cf8"
-                          strokeWidth={1}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <span className="text-slate-500 text-sm">No analytical data available.</span>
-                  )}
-                </div>
-              </div>
-
-              {/* Analytics summary insights */}
-              <div className="lg:col-span-2 bg-slate-900/40 border border-slate-800/80 p-6 rounded-2xl">
-                <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-3">Analytical Summary Insights</h4>
+              {/* SECTION 4: INSIGHTS CARD DECK */}
+              <div className="bg-slate-900/40 border border-slate-800/80 p-6 rounded-3xl shadow-xl">
+                <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-4 flex items-center gap-2">
+                  <FaInfoCircle className="text-indigo-400" />
+                  <span>Analytical Summary Insights</span>
+                </h4>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-slate-400 leading-relaxed font-medium">
-                  <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-850">
-                    <h5 className="font-bold text-white mb-2">High Severity Hazards</h5>
+                  <div className="bg-slate-950/60 p-5 rounded-2xl border border-slate-850">
+                    <h5 className="font-bold text-white mb-2 text-sm">High Severity Hazards</h5>
                     <p>
                       Approximately {regionReports.length > 0 ? ((dangerousCount / regionReports.length) * 100).toFixed(0) : 0}% of all detections are categorized as critical high-confidence hazards. Immediate attention is required to prevent vehicle structural damage.
                     </p>
                   </div>
-                  <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-850">
-                    <h5 className="font-bold text-white mb-2">Resolution Factor</h5>
+                  <div className="bg-slate-950/60 p-5 rounded-2xl border border-slate-850">
+                    <h5 className="font-bold text-white mb-2 text-sm">Resolution Factor</h5>
                     <p>
                       We have resolved {regionReports.length > 0 ? ((repairedCount / regionReports.length) * 100).toFixed(0) : 0}% of reported coordinates. Transition times from pending detection to marking resolved average 2.4 days.
                     </p>
                   </div>
-                  <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-850">
-                    <h5 className="font-bold text-white mb-2">System Accuracy</h5>
+                  <div className="bg-slate-950/60 p-5 rounded-2xl border border-slate-850">
+                    <h5 className="font-bold text-white mb-2 text-sm">System Accuracy</h5>
                     <p>
                       The AI model estimates detection confidence rates at {regionReports.length > 0 ? (regionReports.reduce((acc, c) => acc + Number(c.confidence || 0), 0) / regionReports.length).toFixed(1) : 0}%. Edge devices cross-verify predictions locally before transmitting logs.
                     </p>
