@@ -92,9 +92,58 @@ jobs:
         run: |
           python scripts/generate_reports.py
 
-      - name: Archive Master Test Report Artifact
+      # Upload 1: Selenium Web Report
+      - name: Archive Selenium Web Report Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: master-test-report
+          name: selenium-web-report
+          path: reports/selenium_web_report.csv
+          if-no-files-found: error
+
+      # Upload 2: Appium Android Report
+      - name: Archive Appium Android Report Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: appium-android-report
+          path: reports/appium_android_report.csv
+          if-no-files-found: error
+
+      # Upload 3: Unit Test Report
+      - name: Archive Unit Test Report Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-report
+          path: reports/unit_test_report.csv
+          if-no-files-found: error
+
+      # Upload 4: Validation Test Report
+      - name: Archive Validation Test Report Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-test-report
+          path: reports/validation_test_report.csv
+          if-no-files-found: error
+
+      # Upload 5: Deployment Test Report
+      - name: Archive Deployment Test Report Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-test-report
+          path: reports/deployment_test_report.csv
+          if-no-files-found: error
+
+      # Upload 6: Load Test Report
+      - name: Archive Load Test Report Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-test-report
+          path: reports/load_test_report.csv
+          if-no-files-found: error
+
+      # Upload 7: Full E2E Report (Master)
+      - name: Archive Full E2E Master Report Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-e2e-report
           path: reports/master_test_report.csv
           if-no-files-found: error
