@@ -422,14 +422,20 @@ class ReportsListActivity : AppCompatActivity() {
             }
 
             // Crew actions row visibility
-            if (userRole == "crew" && status.lowercase(Locale.ROOT) != "repaired") {
+            if (userRole == "crew" && status.lowercase(Locale.ROOT) != "repaired" && status.lowercase(Locale.ROOT) != "verification pending") {
                 layoutCrewActions.visibility = View.VISIBLE
                 
-                // If status is Verified/Approved, hide Step 1 Verification buttons (Verify & Fake)
-                if (status.lowercase(Locale.ROOT) == "verified" || status.lowercase(Locale.ROOT) == "approved") {
+                // If status is Verified/Approved or Escalated, hide Step 1 Verification buttons (Verify & Fake)
+                if (status.lowercase(Locale.ROOT) == "verified" || status.lowercase(Locale.ROOT) == "approved" || status.lowercase(Locale.ROOT) == "escalated") {
                     layoutCrewVerification.visibility = View.GONE
                 } else {
                     layoutCrewVerification.visibility = View.VISIBLE
+                }
+
+                if (status.lowercase(Locale.ROOT) == "escalated") {
+                    btnRepair.text = "Upload Repair Proof"
+                } else {
+                    btnRepair.text = "Mark Repaired"
                 }
 
                 btnVerify.setOnClickListener {
