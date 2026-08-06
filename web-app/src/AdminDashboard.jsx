@@ -461,6 +461,7 @@ function AdminDashboard({ userProfile, setUserProfile }) {
   ).length
 
   const safeCount = Math.max(regionReports.length - dangerousCount, 0)
+  const escalatedCount = regionReports.filter((r) => r.status === "Escalated").length
 
   // Overall status count calculations
   const totalCount = regionReports.length
@@ -759,6 +760,30 @@ function AdminDashboard({ userProfile, setUserProfile }) {
                   </p>
                 </div>
               </div>
+
+              {/* Escalated Alerts Banner */}
+              {escalatedCount > 0 && (
+                <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 p-4 rounded-2xl flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-rose-500/20 rounded-xl text-rose-500">
+                      <FaExclamationTriangle className="text-lg animate-bounce" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-black text-rose-300">Action Required: {escalatedCount} Critical Escalation{escalatedCount > 1 ? 's' : ''}</h4>
+                      <p className="text-xs text-rose-400/80 mt-0.5">Potholes with recurring low citizen ratings require supervisor audit and re-assignment.</p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => {
+                      setStatusFilter("all");
+                      setActiveTab("approvals");
+                    }}
+                    className="bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 font-bold px-3 py-1.5 rounded-xl text-xs transition duration-200"
+                  >
+                    Investigate
+                  </button>
+                </div>
+              )}
 
               {/* Quick KPI stats row */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -1310,17 +1335,45 @@ function AdminDashboard({ userProfile, setUserProfile }) {
 
                             {/* Status Tag */}
                             <td className="py-4 px-4">
-                              {report.status === "Repaired" ? (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold leading-none">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                  Repaired
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold leading-none">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                                  Pending
-                                </span>
-                              )}
+                              {(() => {
+                                switch(report.status) {
+                                  case "Repaired":
+                                    return (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold leading-none">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                        Repaired
+                                      </span>
+                                    );
+                                  case "Escalated":
+                                    return (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-bold leading-none animate-pulse">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
+                                        Escalated
+                                      </span>
+                                    );
+                                  case "Reassigned":
+                                    return (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-950/40 border border-rose-900/40 text-rose-400 text-xs font-bold leading-none">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-rose-800"></span>
+                                        Reassigned
+                                      </span>
+                                    );
+                                  case "Verified":
+                                    return (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold leading-none">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                                        Verified
+                                      </span>
+                                    );
+                                  default:
+                                    return (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold leading-none">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                        Pending
+                                      </span>
+                                    );
+                                }
+                              })()}
                             </td>
 
                             {/* Actions button column */}
@@ -1766,17 +1819,45 @@ function AdminDashboard({ userProfile, setUserProfile }) {
                 <div>
                   <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Status</span>
                   <div className="mt-2">
-                    {selectedReport.status === "Repaired" ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold leading-none">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                        Repaired
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold leading-none animate-pulse">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                        Requires Attention
-                      </span>
-                    )}
+                    {(() => {
+                      switch(selectedReport.status) {
+                        case "Repaired":
+                          return (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold leading-none">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                              Repaired
+                            </span>
+                          );
+                        case "Escalated":
+                          return (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-bold leading-none animate-pulse">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
+                              Escalated
+                            </span>
+                          );
+                        case "Reassigned":
+                          return (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-950/40 border border-rose-900/40 text-rose-400 text-xs font-bold leading-none">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-800"></span>
+                              Reassigned
+                            </span>
+                          );
+                        case "Verified":
+                          return (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold leading-none">
+                              <span className="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>
+                              Verified
+                            </span>
+                          );
+                        default:
+                          return (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-bold leading-none animate-pulse">
+                              <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                              Pending
+                            </span>
+                          );
+                      }
+                    })()}
                   </div>
                 </div>
               </div>

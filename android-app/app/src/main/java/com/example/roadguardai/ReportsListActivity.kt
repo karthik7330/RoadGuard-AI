@@ -69,8 +69,8 @@ class ReportsListActivity : AppCompatActivity() {
             onFakeAction = { reportId ->
                 deletePotholeReport(reportId)
             },
-            onRateSubmitted = { reportId, rating ->
-                submitPotholeRating(reportId, rating)
+            onRateSubmitted = { reportId, rating, reassignCount ->
+                submitPotholeRating(reportId, rating, reassignCount)
             }
         )
         listViewReports.adapter = adapter
@@ -125,8 +125,14 @@ class ReportsListActivity : AppCompatActivity() {
     }
 
     private fun updatePotholeStatus(reportId: String, newStatus: String) {
+        val updates = HashMap<String, Any?>()
+        updates["status"] = newStatus
+        if (newStatus == "Repaired") {
+            updates["rating"] = com.google.firebase.firestore.FieldValue.delete()
+        }
+
         db.collection("reports").document(reportId)
-            .update("status", newStatus)
+            .update(updates)
             .addOnSuccessListener {
                 Toast.makeText(this, "Status updated to $newStatus!", Toast.LENGTH_SHORT).show()
             }
@@ -135,18 +141,27 @@ class ReportsListActivity : AppCompatActivity() {
             }
     }
 
-    private fun submitPotholeRating(reportId: String, rating: Int) {
+    private fun submitPotholeRating(reportId: String, rating: Int, reassignCount: Int) {
         val updates = HashMap<String, Any>()
         updates["rating"] = rating
         if (rating <= 2) {
-            updates["status"] = "Reassigned"
+            if (reassignCount >= 1) {
+                updates["status"] = "Escalated"
+            } else {
+                updates["status"] = "Reassigned"
+                updates["reassignCount"] = reassignCount + 1
+            }
         }
         
         db.collection("reports").document(reportId)
             .update(updates)
             .addOnSuccessListener {
                 if (rating <= 2) {
-                    Toast.makeText(this, "Low rating submitted! Pothole reassigned.", Toast.LENGTH_LONG).show()
+                    if (reassignCount >= 1) {
+                        Toast.makeText(this, "Low rating submitted! Pothole ESCALATED to regional admin.", Toast.LENGTH_LONG).show()
+                    } else {
+                        Toast.makeText(this, "Low rating submitted! Pothole reassigned.", Toast.LENGTH_LONG).show()
+                    }
                 } else {
                     Toast.makeText(this, "Thank you for rating the repair!", Toast.LENGTH_SHORT).show()
                 }
@@ -179,7 +194,7 @@ class ReportsListActivity : AppCompatActivity() {
         private val userRole: String,
         private val onStatusChange: (String, String) -> Unit,
         private val onFakeAction: (String) -> Unit,
-        private val onRateSubmitted: (String, Int) -> Unit
+        private val onRateSubmitted: (String, Int, Int) -> Unit
     ) : BaseAdapter() {
 
         override fun getCount(): Int = list.size
@@ -256,6 +271,10 @@ class ReportsListActivity : AppCompatActivity() {
                     txtStatus.setBackgroundResource(R.drawable.bg_badge_reassigned)
                     txtStatus.setTextColor(context.getColor(android.R.color.holo_red_dark))
                 }
+                "escalated" -> {
+                    txtStatus.setBackgroundResource(R.drawable.bg_badge_escalated)
+                    txtStatus.setTextColor(context.getColor(android.R.color.holo_orange_dark))
+                }
                 "verified", "approved" -> {
                     txtStatus.setBackgroundResource(R.drawable.bg_badge_verified)
                     txtStatus.setTextColor(context.getColor(R.color.colorPrimary))
@@ -267,22 +286,24 @@ class ReportsListActivity : AppCompatActivity() {
             }
 
             // Rating feature link visibility
-            if (userRole == "public" && status.lowercase(Locale.ROOT) == "repaired" && report["rating"] == null) {
+            if (userRole == "public" && status.lowercase(Locale.ROOT) == "repaired") {
                 btnRate.visibility = View.VISIBLE
-                btnRate.text = "⭐ Rate Repair Quality"
+                val existingRating = report["rating"]
+                val reassignCount = (report["reassignCount"] as? Long ?: 0L).toInt()
+                if (existingRating != null) {
+                    val ratingVal = when (existingRating) {
+                        is Double -> existingRating.toInt()
+                        is Long -> existingRating.toInt()
+                        is String -> existingRating.toIntOrNull() ?: 5
+                        else -> 5
+                    }
+                    btnRate.text = "Rated: $ratingVal ★ (Change)"
+                } else {
+                    btnRate.text = "⭐ Rate Repair Quality"
+                }
                 btnRate.setOnClickListener {
-                    showRatingDialog(reportId)
+                    showRatingDialog(reportId, reassignCount)
                 }
-            } else if (userRole == "public" && report["rating"] != null) {
-                btnRate.visibility = View.VISIBLE
-                val ratingVal = when (val r = report["rating"]) {
-                    is Double -> r.toInt()
-                    is Long -> r.toInt()
-                    is String -> r.toIntOrNull() ?: 5
-                    else -> 5
-                }
-                btnRate.text = "Rated: $ratingVal ★"
-                btnRate.setOnClickListener(null)
             } else {
                 btnRate.visibility = View.GONE
             }
@@ -340,7 +361,7 @@ class ReportsListActivity : AppCompatActivity() {
             return view
         }
 
-        private fun showRatingDialog(reportId: String) {
+        private fun showRatingDialog(reportId: String, reassignCount: Int) {
             val ratings = arrayOf("⭐ Very Bad", "⭐⭐ Bad", "⭐⭐⭐ Fair", "⭐⭐⭐⭐ Good", "⭐⭐⭐⭐⭐ Excellent")
             var selectedRating = 4
             
@@ -351,7 +372,7 @@ class ReportsListActivity : AppCompatActivity() {
                 }
                 .setPositiveButton("Submit") { dialog, _ ->
                     dialog.dismiss()
-                    onRateSubmitted(reportId, selectedRating)
+                    onRateSubmitted(reportId, selectedRating, reassignCount)
                 }
                 .setNegativeButton("Cancel") { dialog, _ ->
                     dialog.dismiss()
