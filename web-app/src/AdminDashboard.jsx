@@ -484,7 +484,8 @@ function AdminDashboard({ userProfile, setUserProfile }) {
       statusFilter === "All" ||
       (statusFilter === "Repaired" && report.status === "Repaired") ||
       (statusFilter === "Escalated" && report.status === "Escalated") ||
-      (statusFilter === "Pending" && report.status !== "Repaired" && report.status !== "Escalated")
+      (statusFilter === "Verification Pending" && report.status === "Verification Pending") ||
+      (statusFilter === "Pending" && report.status !== "Repaired" && report.status !== "Escalated" && report.status !== "Verification Pending")
 
     const matchesConfidence = Number(report.confidence || 0) >= confidenceMin
 
@@ -1291,6 +1292,7 @@ function AdminDashboard({ userProfile, setUserProfile }) {
                       <option value="All">All Reports</option>
                       <option value="Pending">Pending</option>
                       <option value="Escalated">Escalated</option>
+                      <option value="Verification Pending">Verification Pending</option>
                       <option value="Repaired">Repaired</option>
                     </select>
                   </div>
