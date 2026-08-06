@@ -3,6 +3,10 @@ package com.example.roadguardai
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Bitmap
+import android.app.Activity
+import java.io.File
+import java.io.FileOutputStream
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -33,6 +37,8 @@ class ReportsListActivity : AppCompatActivity() {
 
     private var currentUserId: String = ""
     private var currentUserRole: String = "public"
+    private var pendingRepairReportId: String? = null
+    private val CAMERA_REQUEST_CODE = 201
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,6 +131,15 @@ class ReportsListActivity : AppCompatActivity() {
     }
 
     private fun updatePotholeStatus(reportId: String, newStatus: String) {
+        val currentReport = reportsList.find { it["id"] == reportId }
+        val currentStatus = currentReport?.get("status") as? String ?: ""
+        
+        if (newStatus == "Repaired" && currentStatus.lowercase(Locale.ROOT) == "escalated") {
+            pendingRepairReportId = reportId
+            openCamera()
+            return
+        }
+
         val updates = HashMap<String, Any?>()
         updates["status"] = newStatus
         if (newStatus == "Repaired") {
@@ -179,6 +194,75 @@ class ReportsListActivity : AppCompatActivity() {
             }
             .addOnFailureListener { e ->
                 Toast.makeText(this, "Failed to remove: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+    }
+
+    private fun openCamera() {
+        val cameraIntent = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+        if (cameraIntent.resolveActivity(packageManager) != null) {
+            startActivityForResult(cameraIntent, CAMERA_REQUEST_CODE)
+        } else {
+            Toast.makeText(this, "Camera application not available", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun bitmapToUri(bitmap: Bitmap): Uri {
+        val file = File(cacheDir, "verify_${System.currentTimeMillis()}.jpg")
+        FileOutputStream(file).use { outputStream ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 95, outputStream)
+        }
+        return Uri.fromFile(file)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == CAMERA_REQUEST_CODE && resultCode == Activity.RESULT_OK && data != null) {
+            val photo = data.extras?.get("data") as? Bitmap
+            val reportId = pendingRepairReportId
+            if (photo != null && reportId != null) {
+                val imageUri = bitmapToUri(photo)
+                uploadVerificationPhoto(reportId, imageUri)
+            } else {
+                Toast.makeText(this, "Failed to capture verification image", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun uploadVerificationPhoto(reportId: String, imageUri: Uri) {
+        val progressToast = Toast.makeText(this, "Uploading verification photo to Cloudinary...", Toast.LENGTH_LONG)
+        progressToast.show()
+        
+        CloudinaryHelper.uploadImage(
+            this,
+            imageUri,
+            onSuccess = { imageUrl ->
+                runOnUiThread {
+                    progressToast.cancel()
+                    completeEscalatedRepair(reportId, imageUrl)
+                }
+            },
+            onFailure = { error ->
+                runOnUiThread {
+                    progressToast.cancel()
+                    Toast.makeText(this, "Cloudinary upload failed: $error", Toast.LENGTH_LONG).show()
+                }
+            }
+        )
+    }
+
+    private fun completeEscalatedRepair(reportId: String, imageUrl: String) {
+        val updates = HashMap<String, Any?>()
+        updates["status"] = "Repaired"
+        updates["rating"] = com.google.firebase.firestore.FieldValue.delete()
+        updates["repairVerificationImageUrl"] = imageUrl
+        
+        db.collection("reports").document(reportId)
+            .update(updates)
+            .addOnSuccessListener {
+                Toast.makeText(this, "Repair completed and verification image uploaded!", Toast.LENGTH_LONG).show()
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Failed to save repair: ${e.message}", Toast.LENGTH_LONG).show()
             }
     }
 

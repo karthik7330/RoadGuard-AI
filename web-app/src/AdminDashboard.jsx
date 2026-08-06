@@ -200,7 +200,7 @@ function AdminDashboard({ userProfile, setUserProfile }) {
 
   const { isLoaded, loadError } = useLoadScript({
     googleMapsApiKey:
-      import.meta.env.VITE_GOOGLE_MAPS_API_KEY || ""
+      import.meta.env.VITE_GOOGLE_MAPS_API_KEY || "AIzaSyAS67WkpWGQbGN8XNOMpYNH1lu4JvMLDPo"
   })
 
   // 1. Real-time Firestore Listener for Pothole Reports
@@ -1732,8 +1732,27 @@ function AdminDashboard({ userProfile, setUserProfile }) {
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Image Area */}
-            <div className="flex-1 bg-slate-950 relative min-h-[250px] md:min-h-0 flex items-center justify-center">
-              {selectedReport.imageUrl ? (
+            <div className="flex-1 bg-slate-950 relative min-h-[250px] md:min-h-0 flex flex-col items-center justify-center p-4">
+              {selectedReport.repairVerificationImageUrl ? (
+                <div className="w-full h-full flex flex-col gap-4 overflow-y-auto max-h-[45vh] md:max-h-[55vh] py-2 pr-1">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block mb-1">Before (Citizen Report)</span>
+                    <img
+                      src={selectedReport.imageUrl}
+                      alt="Detailed report snapshot"
+                      className="w-full rounded-xl object-contain border border-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-emerald-400 block mb-1">After (Crew Repair Proof)</span>
+                    <img
+                      src={selectedReport.repairVerificationImageUrl}
+                      alt="Repair verification proof"
+                      className="w-full rounded-xl object-contain border border-emerald-950/50"
+                    />
+                  </div>
+                </div>
+              ) : selectedReport.imageUrl ? (
                 <img
                   src={selectedReport.imageUrl}
                   alt="Detailed report snapshot"
