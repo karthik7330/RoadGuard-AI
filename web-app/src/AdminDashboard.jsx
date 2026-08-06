@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import {
   collection,
   onSnapshot,
@@ -174,6 +174,19 @@ function AdminDashboard({ userProfile, setUserProfile }) {
   const [reports, setReports] = useState([])
   const [allUsers, setAllUsers] = useState([])
   const [selectedReport, setSelectedReport] = useState(null)
+  const [toastMessage, setToastMessage] = useState(null)
+
+  const showToastNotification = (message) => {
+    setToastMessage(message)
+    setTimeout(() => {
+      setToastMessage(null)
+    }, 6000)
+  }
+
+  const reportsRef = useRef([])
+  useEffect(() => {
+    reportsRef.current = reports
+  }, [reports])
   
   // Dashboard Navigation State
   const [activeTab, setActiveTab] = useState("overview")
@@ -206,6 +219,7 @@ function AdminDashboard({ userProfile, setUserProfile }) {
 
   // 1. Real-time Firestore Listener for Pothole Reports
   useEffect(() => {
+    let isInitial = true
     const unsubscribe = onSnapshot(
       collection(db, "reports"),
       (snapshot) => {
@@ -213,7 +227,24 @@ function AdminDashboard({ userProfile, setUserProfile }) {
           id: document.id,
           ...document.data()
         }))
+
+        if (!isInitial) {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === "modified") {
+              const newData = change.doc.data()
+              const prevData = reportsRef.current.find(r => r.id === change.doc.id)
+              
+              if (newData.status === "Verification Pending" && (!prevData || prevData.status !== "Verification Pending")) {
+                showToastNotification(`Alert: Pothole repair is waiting for verification!`)
+              } else if (newData.status === "Escalated" && (!prevData || prevData.status !== "Escalated")) {
+                showToastNotification(`Warning: Pothole is ESCALATED due to low rating!`)
+              }
+            }
+          })
+        }
+
         setReports(reportData)
+        isInitial = false
       },
       (error) => {
         console.error("Firestore reports listener error:", error)
@@ -471,6 +502,7 @@ function AdminDashboard({ userProfile, setUserProfile }) {
 
   const safeCount = Math.max(regionReports.length - dangerousCount, 0)
   const escalatedCount = regionReports.filter((r) => r.status === "Escalated").length
+  const verificationPendingCount = regionReports.filter((r) => r.status === "Verification Pending").length
 
   // Overall status count calculations
   const totalCount = regionReports.length
@@ -790,6 +822,30 @@ function AdminDashboard({ userProfile, setUserProfile }) {
                     className="bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 font-bold px-3 py-1.5 rounded-xl text-xs transition duration-200"
                   >
                     Investigate
+                  </button>
+                </div>
+              )}
+
+              {/* Verification Pending Alerts Banner */}
+              {verificationPendingCount > 0 && (
+                <div className="bg-violet-500/10 border border-violet-500/20 text-violet-400 p-4 rounded-2xl flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-violet-500/20 rounded-xl text-violet-500">
+                      <FaCheckCircle className="text-lg animate-bounce" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-black text-violet-300">Action Required: {verificationPendingCount} Repair{verificationPendingCount > 1 ? 's' : ''} Awaiting Verification</h4>
+                      <p className="text-xs text-violet-400/80 mt-0.5">Crew members have uploaded repair proof photos. Please review and approve them.</p>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => {
+                      setStatusFilter("Verification Pending");
+                      setActiveTab("approvals");
+                    }}
+                    className="bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 border border-violet-500/30 font-bold px-3 py-1.5 rounded-xl text-xs transition duration-200"
+                  >
+                    Review Proof
                   </button>
                 </div>
               )}
@@ -1923,6 +1979,26 @@ function AdminDashboard({ userProfile, setUserProfile }) {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Floating Real-time Toast Notifications */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 bg-slate-900 border border-indigo-500/30 text-slate-100 px-5 py-4 rounded-2xl shadow-2xl flex items-center gap-3 z-50 animate-bounce max-w-sm">
+          <div className="p-2 bg-indigo-500/20 rounded-xl text-indigo-400">
+            <FaExclamationTriangle className="text-lg animate-pulse" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold text-slate-200">System Notification</p>
+            <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">{toastMessage}</p>
+          </div>
+          <button 
+            onClick={() => setToastMessage(null)}
+            className="text-slate-500 hover:text-slate-350"
+            aria-label="Dismiss toast"
+          >
+            <FaTimes />
+          </button>
         </div>
       )}
     </div>
