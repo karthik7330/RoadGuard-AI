@@ -252,14 +252,13 @@ class ReportsListActivity : AppCompatActivity() {
 
     private fun completeEscalatedRepair(reportId: String, imageUrl: String) {
         val updates = HashMap<String, Any?>()
-        updates["status"] = "Repaired"
-        updates["rating"] = com.google.firebase.firestore.FieldValue.delete()
+        updates["status"] = "Verification Pending"
         updates["repairVerificationImageUrl"] = imageUrl
         
         db.collection("reports").document(reportId)
             .update(updates)
             .addOnSuccessListener {
-                Toast.makeText(this, "Repair completed and verification image uploaded!", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Verification photo uploaded! Repair is pending admin approval.", Toast.LENGTH_LONG).show()
             }
             .addOnFailureListener { e ->
                 Toast.makeText(this, "Failed to save repair: ${e.message}", Toast.LENGTH_LONG).show()
@@ -362,6 +361,10 @@ class ReportsListActivity : AppCompatActivity() {
                 "verified", "approved" -> {
                     txtStatus.setBackgroundResource(R.drawable.bg_badge_verified)
                     txtStatus.setTextColor(context.getColor(R.color.colorPrimary))
+                }
+                "verification pending" -> {
+                    txtStatus.setBackgroundResource(R.drawable.bg_badge_pending)
+                    txtStatus.setTextColor(context.getColor(R.color.colorAccentAmber))
                 }
                 else -> {
                     txtStatus.setBackgroundResource(R.drawable.bg_badge_pending)

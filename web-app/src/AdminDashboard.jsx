@@ -5,7 +5,8 @@ import {
   doc,
   setDoc,
   updateDoc,
-  deleteDoc
+  deleteDoc,
+  deleteField
 } from "firebase/firestore"
 import { db } from "./firebase"
 import {
@@ -305,9 +306,16 @@ function AdminDashboard({ userProfile, setUserProfile }) {
   const markAsRepaired = async (id) => {
     try {
       const reportRef = doc(db, "reports", id)
-      await updateDoc(reportRef, { status: "Repaired" })
+      await updateDoc(reportRef, { 
+        status: "Repaired",
+        rating: deleteField()
+      })
       if (selectedReport && selectedReport.id === id) {
-        setSelectedReport((prev) => ({ ...prev, status: "Repaired" }))
+        setSelectedReport((prev) => ({ 
+          ...prev, 
+          status: "Repaired",
+          rating: undefined 
+        }))
       }
     } catch (error) {
       console.error("Repair update error:", error)
@@ -1360,6 +1368,13 @@ function AdminDashboard({ userProfile, setUserProfile }) {
                                         Reassigned
                                       </span>
                                     );
+                                  case "Verification Pending":
+                                    return (
+                                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-xs font-bold leading-none animate-pulse">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-ping"></span>
+                                        Verification Pending
+                                      </span>
+                                    );
                                   case "Verified":
                                     return (
                                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold leading-none">
@@ -1861,6 +1876,13 @@ function AdminDashboard({ userProfile, setUserProfile }) {
                             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-950/40 border border-rose-900/40 text-rose-400 text-xs font-bold leading-none">
                               <span className="w-1.5 h-1.5 rounded-full bg-rose-800"></span>
                               Reassigned
+                            </span>
+                          );
+                        case "Verification Pending":
+                          return (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 text-violet-400 text-xs font-bold leading-none animate-pulse">
+                              <span className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-ping"></span>
+                              Verification Pending
                             </span>
                           );
                         case "Verified":
