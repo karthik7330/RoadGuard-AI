@@ -444,7 +444,8 @@ function AdminDashboard({ userProfile, setUserProfile }) {
     const matchesStatus =
       statusFilter === "All" ||
       (statusFilter === "Repaired" && report.status === "Repaired") ||
-      (statusFilter === "Pending" && report.status !== "Repaired")
+      (statusFilter === "Escalated" && report.status === "Escalated") ||
+      (statusFilter === "Pending" && report.status !== "Repaired" && report.status !== "Escalated")
 
     const matchesConfidence = Number(report.confidence || 0) >= confidenceMin
 
@@ -775,7 +776,7 @@ function AdminDashboard({ userProfile, setUserProfile }) {
                   </div>
                   <button 
                     onClick={() => {
-                      setStatusFilter("all");
+                      setStatusFilter("Escalated");
                       setActiveTab("approvals");
                     }}
                     className="bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 font-bold px-3 py-1.5 rounded-xl text-xs transition duration-200"
@@ -1225,6 +1226,7 @@ function AdminDashboard({ userProfile, setUserProfile }) {
                     >
                       <option value="All">All Reports</option>
                       <option value="Pending">Pending</option>
+                      <option value="Escalated">Escalated</option>
                       <option value="Repaired">Repaired</option>
                     </select>
                   </div>
