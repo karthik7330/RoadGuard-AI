@@ -56,11 +56,16 @@
         android:id="@+id/txtItemLocation"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Lat: 13.023647, Lng: 80.021273"
-        android:textSize="11sp"
-        android:textColor="#475569"
-        android:fontFamily="monospace"
-        android:layout_marginTop="4dp"/>
+        android:text="🧭 Navigate to Pothole"
+        android:textSize="12sp"
+        android:textColor="@color/colorPrimary"
+        android:textStyle="bold"
+        android:layout_marginTop="6dp"
+        android:paddingVertical="4dp"
+        android:paddingHorizontal="8dp"
+        android:background="@drawable/bg_badge_verified"
+        android:clickable="true"
+        android:focusable="true"/>
 
     <!-- Dispatch Info (Proximity info if assigned to crew) -->
     <TextView
@@ -85,6 +90,23 @@
         android:textStyle="bold"
         android:layout_marginTop="10dp"
         android:paddingVertical="4dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone"/>
+
+    <!-- Rate Repair Option (Clickable badge) -->
+    <TextView
+        android:id="@+id/btnItemRate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="⭐ Rate Repair Quality"
+        android:textColor="@color/colorAccentAmber"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:layout_marginTop="8dp"
+        android:paddingVertical="4dp"
+        android:paddingHorizontal="8dp"
+        android:background="@drawable/bg_badge_pending"
         android:clickable="true"
         android:focusable="true"
         android:visibility="gone"/>

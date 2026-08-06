@@ -2,6 +2,7 @@ package com.example.roadguardai
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -67,6 +68,9 @@ class ReportsListActivity : AppCompatActivity() {
             },
             onFakeAction = { reportId ->
                 deletePotholeReport(reportId)
+            },
+            onRateSubmitted = { reportId, rating ->
+                submitPotholeRating(reportId, rating)
             }
         )
         listViewReports.adapter = adapter
@@ -131,6 +135,27 @@ class ReportsListActivity : AppCompatActivity() {
             }
     }
 
+    private fun submitPotholeRating(reportId: String, rating: Int) {
+        val updates = HashMap<String, Any>()
+        updates["rating"] = rating
+        if (rating <= 2) {
+            updates["status"] = "Reassigned"
+        }
+        
+        db.collection("reports").document(reportId)
+            .update(updates)
+            .addOnSuccessListener {
+                if (rating <= 2) {
+                    Toast.makeText(this, "Low rating submitted! Pothole reassigned.", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(this, "Thank you for rating the repair!", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .addOnFailureListener { e ->
+                Toast.makeText(this, "Failed to submit rating: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+    }
+
     private fun deletePotholeReport(reportId: String) {
         db.collection("reports").document(reportId)
             .delete()
@@ -153,7 +178,8 @@ class ReportsListActivity : AppCompatActivity() {
         private val list: ArrayList<HashMap<String, Any>>,
         private val userRole: String,
         private val onStatusChange: (String, String) -> Unit,
-        private val onFakeAction: (String) -> Unit
+        private val onFakeAction: (String) -> Unit,
+        private val onRateSubmitted: (String, Int) -> Unit
     ) : BaseAdapter() {
 
         override fun getCount(): Int = list.size
@@ -170,6 +196,7 @@ class ReportsListActivity : AppCompatActivity() {
             val txtLocation = view.findViewById<TextView>(R.id.txtItemLocation)
             val txtDistance = view.findViewById<TextView>(R.id.txtItemDistance)
             val btnView = view.findViewById<TextView>(R.id.btnItemView)
+            val btnRate = view.findViewById<TextView>(R.id.btnItemRate)
             val layoutCrewActions = view.findViewById<LinearLayout>(R.id.layoutCrewActions)
             val layoutCrewVerification = view.findViewById<LinearLayout>(R.id.layoutCrewVerification)
             val btnVerify = view.findViewById<Button>(R.id.btnItemVerify)
@@ -204,7 +231,19 @@ class ReportsListActivity : AppCompatActivity() {
 
             txtPrediction.text = prediction
             txtConfidence.text = "Confidence: %.1f%% certainty".format(confidenceVal)
-            txtLocation.text = "Lat: %.6f, Lng: %.6f".format(lat, lng)
+            txtLocation.text = "🧭 Navigate to Pothole"
+            txtLocation.setOnClickListener {
+                val gmmIntentUri = Uri.parse("google.navigation:q=$lat,$lng")
+                val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
+                mapIntent.setPackage("com.google.android.apps.maps")
+                if (mapIntent.resolveActivity(context.packageManager) != null) {
+                    context.startActivity(mapIntent)
+                } else {
+                    val fallbackUri = Uri.parse("geo:$lat,$lng?q=$lat,$lng")
+                    val fallbackIntent = Intent(Intent.ACTION_VIEW, fallbackUri)
+                    context.startActivity(fallbackIntent)
+                }
+            }
 
             // Dynamic Status badge styling
             txtStatus.text = status
@@ -212,6 +251,10 @@ class ReportsListActivity : AppCompatActivity() {
                 "repaired" -> {
                     txtStatus.setBackgroundResource(R.drawable.bg_badge_repaired)
                     txtStatus.setTextColor(context.getColor(R.color.colorAccentGreen))
+                }
+                "reassigned" -> {
+                    txtStatus.setBackgroundResource(R.drawable.bg_badge_reassigned)
+                    txtStatus.setTextColor(context.getColor(android.R.color.holo_red_dark))
                 }
                 "verified", "approved" -> {
                     txtStatus.setBackgroundResource(R.drawable.bg_badge_verified)
@@ -221,6 +264,27 @@ class ReportsListActivity : AppCompatActivity() {
                     txtStatus.setBackgroundResource(R.drawable.bg_badge_pending)
                     txtStatus.setTextColor(context.getColor(R.color.colorAccentAmber))
                 }
+            }
+
+            // Rating feature link visibility
+            if (userRole == "public" && status.lowercase(Locale.ROOT) == "repaired" && report["rating"] == null) {
+                btnRate.visibility = View.VISIBLE
+                btnRate.text = "⭐ Rate Repair Quality"
+                btnRate.setOnClickListener {
+                    showRatingDialog(reportId)
+                }
+            } else if (userRole == "public" && report["rating"] != null) {
+                btnRate.visibility = View.VISIBLE
+                val ratingVal = when (val r = report["rating"]) {
+                    is Double -> r.toInt()
+                    is Long -> r.toInt()
+                    is String -> r.toIntOrNull() ?: 5
+                    else -> 5
+                }
+                btnRate.text = "Rated: $ratingVal ★"
+                btnRate.setOnClickListener(null)
+            } else {
+                btnRate.visibility = View.GONE
             }
 
             // Crew proximity distance info
@@ -274,6 +338,25 @@ class ReportsListActivity : AppCompatActivity() {
             }
 
             return view
+        }
+
+        private fun showRatingDialog(reportId: String) {
+            val ratings = arrayOf("⭐ Very Bad", "⭐⭐ Bad", "⭐⭐⭐ Fair", "⭐⭐⭐⭐ Good", "⭐⭐⭐⭐⭐ Excellent")
+            var selectedRating = 4
+            
+            androidx.appcompat.app.AlertDialog.Builder(context)
+                .setTitle("Rate Repair Quality")
+                .setSingleChoiceItems(ratings, 3) { _, which ->
+                    selectedRating = which + 1
+                }
+                .setPositiveButton("Submit") { dialog, _ ->
+                    dialog.dismiss()
+                    onRateSubmitted(reportId, selectedRating)
+                }
+                .setNegativeButton("Cancel") { dialog, _ ->
+                    dialog.dismiss()
+                }
+                .show()
         }
     }
 }

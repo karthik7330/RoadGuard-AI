@@ -145,11 +145,7 @@ function Login({ setUserProfile }) {
           {/* Brand/Logo Section */}
           <div className="flex flex-col items-center mb-8">
             <div className="w-16 h-16 bg-slate-950/60 border border-slate-800 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-indigo-500/10">
-              <svg className="w-9 h-9 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <path d="M9 10h6" />
-                <path d="M12 8v8" />
-              </svg>
+              <img src="/logo.png" alt="RoadGuard Logo" className="w-11 h-11 object-contain" />
             </div>
             <h1 className="text-3xl font-extrabold tracking-tight text-white mb-2">
               RoadGuard <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">AI</span>

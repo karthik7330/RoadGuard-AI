@@ -176,6 +176,8 @@ class UploadActivity : AppCompatActivity() {
             if (photo != null) {
 
                 imagePreview.setImageBitmap(photo)
+                imagePreview.imageTintList = null
+                imagePreview.setPadding(0, 0, 0, 0)
 
                 selectedImageUri =
                     bitmapToUri(photo)
